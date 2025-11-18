@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EduPlay — Website Game Edukasi</title>
+  <style>
+    :root{
+      --bg1: #0f172a; /* dark navy */
+      --accent: #06b6d4; /* teal */
+      --card: rgba(255,255,255,0.06);
+      --glass: rgba(255,255,255,0.06);
+      --text: #e6eef8;
+      --muted: #9fb0c8;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1000px 600px at 10% 10%, #083344 0%, rgba(8,51,68,0) 30%), linear-gradient(135deg,#071233 0%, #042f3f 100%);
+      color:var(--text); -webkit-font-smoothing:antialiased;
+      display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+    .wrap{width:100%;max-width:1000px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:16px;padding:28px;box-shadow: 0 10px 30px rgba(2,6,23,0.6);}
+
+    header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#3b82f6);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+    main{display:grid;grid-template-columns:360px 1fr;gap:20px}
+
+    /* sidebar */
+    .panel{background:var(--card);border-radius:12px;padding:16px}
+    .meta{display:flex;flex-direction:column;gap:10px}
+    .meta .progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#7c3aed)}
+    .stat{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    .btn{background:linear-gradient(180deg,#14588e,#0b4b6f);padding:10px 12px;border-radius:10px;border:none;color:white;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+
+    /* board */
+    .board{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:12px;display:flex;flex-direction:column;gap:14px}
+    .question{font-size:18px;padding:14px;border-radius:10px;background:rgba(255,255,255,0.02)}
+    .options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .option{padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);cursor:pointer;border:1px solid rgba(255,255,255,0.03);font-weight:600}
+    .option:hover{transform:translateY(-4px);box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .option.correct{outline:3px solid rgba(34,197,94,0.18);background:linear-gradient(180deg, rgba(34,197,94,0.06), rgba(34,197,94,0.02))}
+    .option.wrong{outline:3px solid rgba(239,68,68,0.15);background:linear-gradient(180deg, rgba(239,68,68,0.04), rgba(239,68,68,0.02))}
+
+    .footer-actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+
+    /* result */
+    .result{display:none;flex-direction:column;align-items:center;gap:10px;padding:18px}
+    .result.show{display:flex}
+    .big-score{font-size:46px;font-weight:800}
+    .small{color:var(--muted);font-size:13px}
+
+    @media (max-width:880px){main{grid-template-columns:1fr} .logo{width:52px;height:52px}}
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-label="EduPlay — Game Edukasi">
+    <header>
+      <div class="logo">EP</div>
+      <div>
+        <h1>EduPlay — Game Edukasi Interaktif</h1>
+        <p class="lead">20 soal pilihan ganda materi PKK — cocok untuk pembelajaran</p>
+      </div>
+    </header>
+
+    <main>
+      <aside class="panel">
+        <div class="meta">
+          <div class="stat"><span>Soal</span><strong id="meta-q">1 / 10</strong></div>
+          <div class="stat"><span>Skor</span><strong id="meta-score">0</strong></div>
+          <div class="progress" aria-hidden="true"><i id="progressbar"></i></div>
+          <div class="stat"><span>Waktu</span><span id="meta-time">—</span></div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="startBtn">Mulai Game</button>
+          <button class="btn ghost" id="resetBtn">Reset</button>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+        <div style="font-size:13px;color:var(--muted)">
+          Tips: Jawab cepat untuk nilai bonus. Klik tombol Mulai untuk memulai permainan.
+        </div>
+      </aside>
+
+      <section class="board" id="board" aria-live="polite">
+        <div id="intro" style="display:block">
+          <div style="font-size:16px;font-weight:700">Pilih level:</div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn" data-diff="easy">Mudah</button>
+            <button class="btn" data-diff="normal">Normal</button>
+            <button class="btn" data-diff="hard">Sulit</button>
+          </div>
+          <p class="small" style="margin-top:12px">Level memengaruhi waktu jawaban dan poin per soal.</p>
+        </div>
+
+        <div id="quiz" style="display:none">
+          <div class="question" id="questionText">Pertanyaan muncul di sini...</div>
+          <div class="options" id="options"></div>
+
+          <div class="footer-actions">
+            <div style="font-size:13px;color:var(--muted)"><span id="feedback"></span></div>
+            <div>
+              <button class="btn ghost" id="nextBtn">Lewati</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result" id="result">
+          <div class="big-score" id="finalScore">0 / 10</div>
+          <div class="small" id="finalMsg">Kamu hebat! Terus latih ya.</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="playAgain">Main Lagi</button>
+            <button class="btn ghost" id="shareBtn">Bagikan</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Soal (10 soal). Kamu bisa ganti atau perluas array ini.
+    const QUESTIONS = [
+      {q:'PKK bertujuan untuk ...', o:['Meningkatkan kesejahteraan keluarga','Mengurus administrasi negara','Mengatur kebijakan sekolah'], a:0},
+      {q:'Program utama PKK disebut ...', o:['10 Program Pokok PKK','6 Pilar Keluarga','Program Nasional'], a:0},
+      {q:'Salah satu contoh 10 Program Pokok PKK adalah ...', o:['Pendidikan Politik','Pangan','Seni Budaya'], a:1},
+      {q:'Gerakan PKK pertama kali diprakarsai oleh ...', o:['Ibu Negara','Guru','Masyarakat umum'], a:0},
+      {q:'Arti dari PKK adalah ...', o:['Pembinaan Kesejahteraan Keluarga','Pendidikan Keluarga Kreatif','Pusat Kegiatan Keluarga'], a:0},
+      {q:'Tujuan umum PKK adalah meningkatkan ...', o:['Politik negara','Kesejahteraan keluarga','Ekonomi global'], a:1},
+      {q:'Upaya PKK dalam bidang kesehatan adalah ...', o:['Posyandu','Bazar murah','Lomba olahraga'], a:0},
+      {q:'Salah satu sasaran PKK adalah ...', o:['Anak dan keluarga','Perusahaan besar','Lembaga pemerintah'], a:0},
+      {q:'Pembinaan PKK dilakukan mulai dari tingkat ...', o:['RT/RW','Nasional saja','Swasta'], a:0},
+      {q:'Siapa yang dapat mengikuti kegiatan PKK?', o:['Hanya ibu-ibu','Semua anggota keluarga','Hanya pegawai kantor'], a:1},
+      {q:'Salah satu contoh kegiatan PKK dalam bidang sandang adalah ...', o:['Membuat kerajinan kain','Belajar matematika','Olahraga sore'], a:0},
+      {q:'Kegiatan PKK yang berkaitan dengan pangan adalah ...', o:['Menanam sayur','Mengadakan rapat RT','Memainkan musik'], a:0},
+      {q:'PKK memiliki struktur kepengurusan dari tingkat ...', o:['Desa hingga pusat','Sekolah hingga kampus','Pemerintah pusat saja'], a:0},
+      {q:'Program “Hatinya PKK” berfokus pada ...', o:['Lingkungan dan tanaman','Teknologi','Perdagangan'], a:0},
+      {q:'Kader PKK adalah ...', o:['Relawan PKK','Pegawai pemerintah','Petugas keamanan'], a:0},
+      {q:'Salah satu manfaat PKK adalah ...', o:['Meningkatkan peran keluarga','Memperbanyak pajak','Mengatur negara'], a:0},
+      {q:'Posyandu dilaksanakan untuk ...', o:['Meningkatkan kesehatan ibu dan anak','Mengurus administrasi desa','Mengajarkan olahraga'], a:0},
+      {q:'PKK bekerja sama dengan ...', o:['Masyarakat dan pemerintah','Pabrik besar','Bank internasional'], a:0},
+      {q:'Tujuan pendidikan dalam PKK adalah ...', o:['Meningkatkan pengetahuan keluarga','Mengatur kurikulum sekolah','Mengganti guru'], a:0},
+      {q:'Apa manfaat 10 Program Pokok PKK?', o:['Membantu keluarga lebih mandiri','Mengatur kebijakan negara','Membuat aturan sekolah'], a:0}
+    ];
+
+    // State
+    let idx = 0, score = 0, timeLeft = 0, timerId = null, difficulty = 'normal';
+
+    // Elements
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const metaQ = document.getElementById('meta-q');
+    const metaScore = document.getElementById('meta-score');
+    const progressbar = document.getElementById('progressbar');
+    const metaTime = document.getElementById('meta-time');
+    const intro = document.getElementById('intro');
+    const quiz = document.getElementById('quiz');
+    const questionText = document.getElementById('questionText');
+    const optionsEl = document.getElementById('options');
+    const feedback = document.getElementById('feedback');
+    const nextBtn = document.getElementById('nextBtn');
+    const resultEl = document.getElementById('result');
+    const finalScore = document.getElementById('finalScore');
+    const finalMsg = document.getElementById('finalMsg');
+    const playAgain = document.getElementById('playAgain');
+    const shareBtn = document.getElementById('shareBtn');
+
+    // Difficulty buttons
+    document.querySelectorAll('[data-diff]').forEach(btn=>btn.addEventListener('click', (e)=>{
+      difficulty = btn.dataset.diff;
+      // Visual cue
+      document.querySelectorAll('[data-diff]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      startBtn.focus();
+    }));
+
+    function startGame(){
+      idx = 0; score = 0; updateMeta();
+      intro.style.display='none'; quiz.style.display='block'; resultEl.classList.remove('show');
+      renderQuestion();
+      startTimerForQuestion();
+    }
+
+    function resetGame(){
+      clearTimer(); idx=0; score=0; updateMeta(); intro.style.display='block'; quiz.style.display='none'; resultEl.classList.remove('show'); feedback.innerText=''; progressbar.style.width = '0%'; metaTime.innerText = '—';
+    }
+
+    function updateMeta(){
+      metaQ.innerText = `${Math.min(idx+1, QUESTIONS.length)} / ${QUESTIONS.length}`;
+      metaScore.innerText = score;
+      progressbar.style.width = `${(idx/QUESTIONS.length)*100}%`;
+    }
+
+    function renderQuestion(){
+      const item = QUESTIONS[idx];
+      questionText.innerText = item.q;
+      optionsEl.innerHTML = '';
+      item.o.forEach((opt,i)=>{
+        const but = document.createElement('button');
+        but.className = 'option';
+        but.innerText = opt;
+        but.setAttribute('data-index', i);
+        but.addEventListener('click', onAnswer);
+        optionsEl.appendChild(but);
+      });
+      updateMeta(); feedback.innerText = '';
+    }
+
+    function onAnswer(e){
+      const chosen = Number(e.currentTarget.dataset.index);
+      const item = QUESTIONS[idx];
+      // disable all options
+      document.querySelectorAll('.option').forEach(b=>b.disabled=true);
+
+      if(chosen === item.a){
+        e.currentTarget.classList.add('correct');
+        // scoring: base + time bonus
+        const bonus = Math.max(0, Math.round(timeLeft/3));
+        score += 1 + (difficulty==='hard'?bonus: (difficulty==='normal'?Math.round(bonus/2):0));
+        feedback.innerText = 'Benar! +' + (1 + (difficulty==='hard'?Math.round(timeLeft/3) : (difficulty==='normal'?Math.round(timeLeft/6):0))) + ' pts';
+      } else {
+        e.currentTarget.classList.add('wrong');
+        // highlight correct
+        const correctBtn = Array.from(document.querySelectorAll('.option')).find(b=>Number(b.dataset.index)===item.a);
+        if(correctBtn) correctBtn.classList.add('correct');
+        feedback.innerText = 'Salah! Jawaban yang benar ditandai.';
+      }
+
+      clearTimer();
+      setTimeout(()=>{
+        idx++;
+        if(idx >= QUESTIONS.length) return showResult();
+        renderQuestion();
+        startTimerForQuestion();
+      }, 900);
+    }
+
+    function showResult(){
+      quiz.style.display='none'; resultEl.classList.add('show'); finalScore.innerText = `${score} pts`;
+      finalMsg.innerText = score >= (QUESTIONS.length*1.5) ? 'Hebat! Kamu pintar.' : 'Bagus — coba lagi untuk dapat skor lebih tinggi.';
+      progressbar.style.width = `100%`;
+    }
+
+    // Timer behavior based on difficulty
+    function startTimerForQuestion(){
+      clearTimer();
+      if(difficulty==='easy') timeLeft = 20;
+      else if(difficulty==='normal') timeLeft = 15;
+      else timeLeft = 10;
+      metaTime.innerText = timeLeft + 's';
+      timerId = setInterval(()=>{
+        timeLeft--;
+        metaTime.innerText = timeLeft + 's';
+        if(timeLeft <= 0){
+          clearTimer(); onTimeOut();
+        }
+      }, 1000);
+    }
+    function clearTimer(){ if(timerId) clearInterval(timerId); timerId = null; }
+    function onTimeOut(){
+      // disable opts
+      document.querySelectorAll('.option').forEach(b=>{b.disabled=true});
+      const item = QUESTIONS[idx];
+      const correctBtn = Array.from(document.querySelectorAll('.option')).find(b=>Number(b.dataset.index)===item.a);
+      if(correctBtn) correctBtn.classList.add('correct');
+      feedback.innerText = 'Waktu habis! Jawaban benar ditandai.';
+      setTimeout(()=>{ idx++; if(idx>=QUESTIONS.length) showResult(); else { renderQuestion(); startTimerForQuestion(); } }, 900);
+    }
+
+    // Buttons
+    startBtn.addEventListener('click', startGame);
+    resetBtn.addEventListener('click', resetGame);
+    nextBtn.addEventListener('click', ()=>{ clearTimer(); onTimeOut(); });
+    playAgain.addEventListener('click', ()=>{ resetGame(); startGame(); });
+    shareBtn.addEventListener('click', ()=>{
+      const text = `Skor saya di EduPlay: ${score} pts dari ${QUESTIONS.length} soal! Coba mainkan juga.`;
+      if(navigator.share){ navigator.share({title:'EduPlay', text}); }
+      else { navigator.clipboard.writeText(text).then(()=>alert('Teks skor disalin ke clipboard!')) }
+    });
+
+    // Quick-start: keep intro visible until start
+    resetGame();
+
+    // Accessibility: keyboard support for options
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' && intro.style.display==='none' && quiz.style.display==='block'){
+        // select first enabled option
+        const opt = Array.from(document.querySelectorAll('.option')).find(b=>!b.disabled);
+        if(opt) opt.click();
+      }
+    });
+  </script>
+</body>
+</html>
